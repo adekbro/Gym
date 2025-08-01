@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MopsGym</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css?family=Lato:400,900');
+        
+        /* Final App Styling */
+        body {
+            background-color: #FBEAEB; /* Soft Pink Background */
+            font-family: 'Lato', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .font-header {
+            font-family: 'Lato', sans-serif;
+            font-weight: 900;
+            text-transform: uppercase;
+            color: #2F3C7E; /* Dark Blue */
+        }
+        .app-container {
+            background-color: #FFFFFF;
+            border: 4px solid #2F3C7E; /* Dark Blue */
+            box-shadow: 8px 8px 0px #2F3C7E;
+            border-radius: 24px;
+        }
+        .custom-button {
+            font-family: 'Lato', sans-serif;
+            font-weight: 900;
+            padding: 12px 18px; 
+            border: 3px solid #2F3C7E; 
+            box-shadow: 4px 4px 0px #2F3C7E; 
+            transition: all 0.1s ease-in-out; 
+            text-transform: uppercase; 
+            font-size: 12px; 
+            cursor: pointer;
+            border-radius: 12px;
+            letter-spacing: 1px;
+        }
+        .custom-button:hover:not(:disabled) { transform: translate(2px, 2px); box-shadow: 2px 2px 0px #2F3C7E; }
+        .custom-button:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: 0px 0px 0px #2F3C7E; }
+        .custom-button:disabled { cursor: not-allowed; background-color: #d6d3d1 !important; color: #a8a29e !important; border-color: #78716c; box-shadow: none; }
+
+        @keyframes fade-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fade-in 0.5s ease-out forwards; }
+
+        /* Pug Animation */
+        @keyframes pug-sway {
+            0%, 100% { transform: rotate(-3deg) translateY(0px); }
+            50% { transform: rotate(3deg) translateY(-8px); }
+        }
+        .animate-pug-sway {
+            animation: pug-sway 3s ease-in-out infinite;
+        }
+        
+        @keyframes squat-down {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(15px); }
+        }
+        .animate-squat { 
+            animation: squat-down 2s ease-in-out infinite; 
+        }
+
+        @keyframes pug-blink {
+            0%, 90%, 100% { transform: scaleY(1); }
+            95% { transform: scaleY(0.1); }
+        }
+        .animate-pug-blink {
+            animation: pug-blink 4s ease-in-out infinite;
+            transform-origin: center;
+        }
+
+        /* CELEBRATION ANIMATION */
+        @keyframes pug-celebrate {
+            0%, 100% { transform: translateY(0) rotate(0); }
+            25% { transform: translateY(-15px) rotate(-5deg); }
+            75% { transform: translateY(-15px) rotate(5deg); }
+        }
+        .animate-pug-celebrate {
+            animation: pug-celebrate 0.8s ease-in-out infinite;
+        }
+        @keyframes tail-wag {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(30deg); }
+        }
+        .animate-tail-wag {
+            animation: tail-wag 0.3s linear infinite;
+            transform-origin: left center;
+        }
+
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- Icon Components ---
+        const createIcon = (svg) => (props) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>{svg}</svg>
+        );
+        const ArrowLeft = createIcon(<><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></>);
+        const CheckSquare = createIcon(<><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></>);
+        const Square = createIcon(<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>);
+        const BarChart2 = createIcon(<><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></>);
+        const Undo2 = createIcon(<><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></>);
+        const Flame = createIcon(<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>);
+        const BrainCircuit = createIcon(<><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v0A2.5 2.5 0 0 1 9.5 7h-3A2.5 2.5 0 0 1 4 4.5v0A2.5 2.5 0 0 1 6.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 1 17 4.5v0A2.5 2.5 0 0 1 14.5 7h-3a2.5 2.5 0 0 1-2.5-2.5v0A2.5 2.5 0 0 1 11.5 2Z"/><path d="M6.5 22A2.5 2.5 0 0 1 9 19.5v0a2.5 2.5 0 0 1-2.5-2.5h-3A2.5 2.5 0 0 1 1 19.5v0A2.5 2.5 0 0 1 3.5 22Z"/><path d="M14.5 22A2.5 2.5 0 0 1 17 19.5v0a2.5 2.5 0 0 1-2.5-2.5h-3a2.5 2.5 0 0 1-2.5 2.5v0A2.5 2.5 0 0 1 11.5 22Z"/><path d="M17 14.5a2.5 2.5 0 0 1 2.5-2.5h0a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5h0a2.5 2.5 0 0 1-2.5-2.5Z"/><path d="M7 14.5a2.5 2.5 0 0 1 2.5-2.5h0a2.5 2.5 0 0 1 2.5 2.5v3a2.5 2.5 0 0 1-2.5 2.5h0A2.5 2.5 0 0 1 7 17.5Z"/><path d="M12 12v10"/></>);
+        
+        // --- Static Data ---
+        const messages = {
+            congrats: [ "Brawo! Jesteś jak mopso-Rambo!", "Klatka wbita. Dobrze jest!", "Jestem z ciebie dum(mops)ny.", "Zrobiłeś nogi?! O mój psi ogon, jesteś potworem 🐾💥", "Nie wiem co bardziej napakowane – ty czy moja miska z karmą." ],
+            motivation: [ "Nie zrobiłeś? Serio? Nawet mops nie ma tak krótkiej motywacji.", "Zawiodłeś mopsa... ale zawsze możesz zacząć od nowa!", "Hej ziomek, trening zrobiony czy znowu symulujesz kontuzję? 😎", "Mops gotowy na pompki. Ty też?", "Jeszcze nie ćwiczyłeś. Nie wstydź się przed mopsem." ],
+            progress: [ "Twoja passa rośnie! Tak trzymać!", "Każdy trening się liczy. Dobra robota!", "Widzę postępy! Mops jest dumny.", "Nawet po przerwie wracasz silniejszy. Super!" ]
+        };
+        const getRandomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
+        const trainingPlans = {
+            reduction: [ { day: 1, name: "Klatka + Triceps", mainLift: "Wyciskanie sztangi poziomo", exercises: [{ name: "Wyciskanie sztangi poziomo", sets: "4", reps: "10-15", p: 0.65 }, { name: "Wyciskanie hantli skos", sets: "4", reps: "10-15", p: 0.50 }, { name: "Rozpiętki", sets: "4", reps: "10-15", p: 0.30 }, { name: "Dipy (pompki na poręczach)", sets: "4", reps: "10-15" }, { name: "Prostowanie ramion na wyciągu", sets: "4", reps: "10-15" }] }, { day: 2, name: "Plecy + Biceps", mainLift: "Martwy ciąg klasyczny", exercises: [{ name: "Martwy ciąg klasyczny", sets: "4", reps: "10-15", p: 0.65 }, { name: "Wiosłowanie sztangą", sets: "4", reps: "10-15", p: 0.55 }, { name: "Ściąganie drążka do klatki", sets: "4", reps: "10-15" }, { name: "Uginanie ramion ze sztangą", sets: "4", reps: "10-15", p: 0.30 }, { name: "Młotki hantlami", sets: "4", reps: "10-15" }] }, { day: 3, name: "Nogi", mainLift: "Przysiady ze sztangą", exercises: [{ name: "Przysiady ze sztangą", sets: "4", reps: "10-15", p: 0.65 }, { name: "Wykroki", sets: "4", reps: "10-15", p: 0.40 }, { name: "Prostowanie nóg na maszynie", sets: "4", reps: "10-15" }, { name: "Uginanie nóg", sets: "4", reps: "10-15" }, { name: "Wspięcia na palce", sets: "4", reps: "10-15" }] }, { day: 4, name: "Brzuch + Cardio", exercises: [{ name: "Plank", sets: "3", reps: "1 min" }, { name: "Brzuszki", sets: "3", reps: "20" }, { name: "Russian twist", sets: "3", reps: "20" }, { name: "Cardio (rower/bieg)", sets: "1", reps: "20-30 min" }] }, { day: 5, name: "Barki", mainLift: "Wyciskanie hantli nad głowę", exercises: [{ name: "Wyciskanie hantli nad głowę", sets: "4", reps: "10-15", p: 0.50 }, { name: "Unoszenie bokiem", sets: "4", reps: "10-15", p: 0.25 }, { name: "Face pulls", sets: "4", reps: "10-15" }, { name: "Szrugsy", sets: "4", reps: "10-15" }] }, { day: 6, name: "Full Body (obwodowy)", exercises: [{ name: "Pompki", sets: "4", reps: "15" }, { name: "Przysiady", sets: "4", reps: "15" }, { name: "Burpees", sets: "4", reps: "15" }, { name: "Podciąganie", sets: "4", reps: "max" }, { name: "Mountain climbers", sets: "4", reps: "30s" }] }, { day: 0, name: "Odpoczynek", exercises: [] } ],
+            mass: [ { day: 1, name: "Klatka + Triceps", mainLift: "Wyciskanie sztangi płasko", exercises: [{ name: "Wyciskanie sztangi płasko", sets: "4-5", reps: "6-10", p: 0.80 }, { name: "Wyciskanie hantli skos", sets: "4-5", reps: "6-10", p: 0.65 }, { name: "Rozpiętki", sets: "4-5", reps: "6-10", p: 0.40 }, { name: "Wyciskanie francuskie", sets: "4-5", reps: "6-10" }, { name: "Pompki w podporze tyłem", sets: "4-5", reps: "6-10" }] }, { day: 2, name: "Plecy + Biceps", mainLift: "Martwy ciąg", exercises: [{ name: "Martwy ciąg", sets: "4-5", reps: "6-10", p: 0.80 }, { name: "Wiosłowanie hantlami", sets: "4-5", reps: "6-10", p: 0.60 }, { name: "Podciąganie", sets: "4-5", reps: "6-10" }, { name: "Uginanie ramion ze sztangą", sets: "4-5", reps: "6-10", p: 0.40 }, { name: "Koncentraty", sets: "4-5", reps: "6-10" }] }, { day: 3, name: "Nogi", mainLift: "Przysiady", exercises: [{ name: "Przysiady", sets: "4-5", reps: "6-10", p: 0.80 }, { name: "Wykroki z hantlami", sets: "4-5", reps: "6-10", p: 0.50 }, { name: "Suwnica", sets: "4-5", reps: "6-10", p: 1.20 }, { name: "Żurawie", sets: "4-5", reps: "6-10" }, { name: "Wspięcia na palce", sets: "4-5", reps: "6-10" }] }, { day: 4, name: "Odpoczynek / Brzuch", exercises: [] }, { day: 5, name: "Barki", mainLift: "Wyciskanie żołnierskie", exercises: [{ name: "Wyciskanie żołnierskie", sets: "4-5", reps: "6-10", p: 0.60 }, { name: "Arnoldki", sets: "4-5", reps: "6-10", p: 0.45 }, { name: "Unoszenie na boki", sets: "4-5", reps: "6-10", p: 0.25 }, { name: "Tylny akton linkami", sets: "4-5", reps: "6-10" }] }, { day: 6, name: "Full Body", exercises: [{ name: "Thrusters", sets: "4-5", reps: "6-10" }, { name: "Przysiady przednie", sets: "4-5", reps: "6-10" }, { name: "Pompki na poręczach", sets: "4-5", reps: "6-10" }, { name: "Wiosłowanie sztangą", sets: "4-5", reps: "6-10" }, { name: "Skakanka", sets: "4-5", reps: "2 min" }] }, { day: 0, name: "Odpoczynek", exercises: [] } ],
+            home: [ { day: 1, name: "Klatka + Triceps (Dom)", exercises: [{ name: "Pompki klasyczne", sets: "4", reps: "15-20" }, { name: "Pompki z nogami na podwyższeniu", sets: "4", reps: "15-20" }, { name: "Dipy na krześle", sets: "4", reps: "15-20" }, { name: "Pompki wąskie", sets: "4", reps: "15-20" }] }, { day: 2, name: "Plecy + Biceps (Dom)", exercises: [{ name: "Podciąganie pod stołem", sets: "4", reps: "15-20" }, { name: "Uginanie z plecakiem", sets: "4", reps: "15-20" }, { name: "Supermany", sets: "4", reps: "15-20" }, { name: "Wiosłowanie ręcznikiem", sets: "4", reps: "15-20" }] }, { day: 3, name: "Nogi (Dom)", exercises: [{ name: "Przysiady", sets: "4", reps: "15-20" }, { name: "Wykroki", sets: "4", reps: "15-20" }, { name: "Przysiady sumo", sets: "4", reps: "15-20" }, { name: "Wspięcia na palce", sets: "4", reps: "15-20" }] }, { day: 4, name: "Brzuch (Dom)", exercises: [{ name: "Brzuszki", sets: "4", reps: "20" }, { name: "Plank", sets: "4", reps: "1 min" }, { name: "Russian twist", sets: "4", reps: "20" }, { name: "Nożyce", sets: "4", reps: "20" }] }, { day: 5, name: "Barki (Dom)", exercises: [{ name: "Pompki szczupakowe (Pike push-up)", sets: "4", reps: "15-20" }, { name: "Unoszenie ramion z butelkami wody", sets: "4", reps: "15-20" }, { name: "Krążenia ramion", sets: "4", reps: "30s" }] }, { day: 6, name: "Full Body (Dom)", exercises: [{ name: "Burpees", sets: "4", reps: "15" }, { name: "Mountain climbers", sets: "4", reps: "30s" }, { name: "Pajacyki", sets: "4", reps: "30s" }, { name: "Przysiady z wyskokiem", sets: "4", reps: "15" }] }, { day: 0, name: "Odpoczynek", exercises: [] } ],
+            maintain: [ { day: 1, name: "Full Body A", mainLift: "Przysiady ze sztangą", exercises: [{ name: "Przysiady ze sztangą", sets: "5", reps: "5", p: 0.75 }, { name: "Wyciskanie sztangi poziomo", sets: "5", reps: "5", p: 0.75 }, { name: "Wiosłowanie sztangą", sets: "5", reps: "5", p: 0.60 }, { name: "Wyciskanie hantli nad głowę", sets: "3", reps: "8-12" }, { name: "Uginanie ramion ze sztangą", sets: "3", reps: "8-12" }] }, { day: 2, name: "Odpoczynek", exercises: [] }, { day: 3, name: "Full Body B", mainLift: "Martwy ciąg klasyczny", exercises: [{ name: "Martwy ciąg klasyczny", sets: "5", reps: "5", p: 0.75 }, { name: "Podciąganie na drążku", sets: "3", reps: "max" }, { name: "Dipy (pompki na poręczach)", sets: "3", reps: "max" }, { name: "Wykroki z hantlami", sets: "3", reps: "10-15" }, { name: "Unoszenie nóg w zwisie", sets: "3", reps: "15-20" }] }, { day: 4, name: "Odpoczynek", exercises: [] }, { day: 5, name: "Full Body C", mainLift: "Wyciskanie żołnierskie", exercises: [{ name: "Wyciskanie żołnierskie", sets: "5", reps: "5", p: 0.60 }, { name: "Przysiad bułgarski", sets: "3", reps: "10-12" }, { name: "Wiosłowanie hantlą", sets: "3", reps: "8-12" }, { name: "Pompki", sets: "3", reps: "max" }, { name: "Face pulls", sets: "3", reps: "15-20" }] }, { day: 6, name: "Cardio & Brzuch", exercises: [{ name: "Cardio (bieżnia/rower)", sets: "1", reps: "20-30 min" }, { name: "Plank", sets: "3", reps: "1 min" }, { name: "Russian Twist", sets: "3", reps: "20" }, { name: "Allahy (Cable Crunches)", sets: "3", reps: "15" }] }, { day: 0, name: "Odpoczynek", exercises: [] } ],
+            strength: [ { day: 1, name: "Trening Siłowy A", mainLift: "Przysiady ze sztangą", exercises: [{ name: "Przysiady ze sztangą", sets: "5", reps: "5", p: 0.85 }, { name: "Wyciskanie sztangi płasko", sets: "5", reps: "5", p: 0.85 }, { name: "Wiosłowanie sztangą", sets: "5", reps: "5", p: 0.70 }] }, { day: 2, name: "Odpoczynek", exercises: [] }, { day: 3, name: "Trening Siłowy B", mainLift: "Martwy ciąg", exercises: [{ name: "Przysiady ze sztangą", sets: "5", reps: "5", p: 0.85 }, { name: "Wyciskanie żołnierskie", sets: "5", reps: "5", p: 0.85 }, { name: "Martwy ciąg", sets: "5", reps: "5", p: 0.85 }] }, { day: 4, name: "Odpoczynek", exercises: [] }, { day: 5, name: "Trening Siłowy A", mainLift: "Przysiady ze sztangą", exercises: [{ name: "Przysiady ze sztangą", sets: "5", reps: "5", p: 0.85 }, { name: "Wyciskanie sztangi płasko", sets: "5", reps: "5", p: 0.85 }, { name: "Wiosłowanie sztangą", sets: "5", reps: "5", p: 0.70 }] }, { day: 6, name: "Odpoczynek", exercises: [] }, { day: 0, name: "Odpoczynek", exercises: [] } ],
+            marathon: [ { day: 1, name: "Bieg regeneracyjny + Core", exercises: [ { name: "Spokojny bieg", sets: "1", reps: "30-45 min" }, { name: "Plank", sets: "3", reps: "1 min" }, { name: "Unoszenie nóg", sets: "3", reps: "15" }] }, { day: 2, name: "Bieg tempowy", exercises: [ { name: "Rozgrzewka", sets: "1", reps: "10 min" }, { name: "Bieg w tempie maratonu", sets: "1", reps: "20-30 min" }, { name: "Schłodzenie", sets: "1", reps: "10 min" }] }, { day: 3, name: "Odpoczynek / Cross-training", exercises: [{ name: "Rower lub pływanie", sets: "1", reps: "30-45 min" }] }, { day: 4, name: "Interwały", exercises: [ { name: "Rozgrzewka", sets: "1", reps: "15 min" }, { name: "8x400m szybko, 400m trucht", sets: "1", reps: "zmienne tempo" }, { name: "Schłodzenie", sets: "1", reps: "15 min" }] }, { day: 5, name: "Bieg regeneracyjny + Siła", exercises: [ { name: "Spokojny bieg", sets: "1", reps: "30 min" }, { name: "Przysiady", sets: "3", reps: "12" }, { name: "Wykroki", sets: "3", reps: "10 na nogę" }] }, { day: 6, name: "Długie wybieganie", exercises: [ { name: "Bieg w spokojnym tempie", sets: "1", reps: "60-120 min" }] }, { day: 0, name: "Odpoczynek", exercises: [] } ],
+            weightLoss: [ { day: 1, name: "HIIT Cardio", exercises: [ { name: "Pajacyki", sets: "1", reps: "45s pracy, 15s przerwy" }, { name: "Wysokie kolana", sets: "1", reps: "45s pracy, 15s przerwy" }, { name: "Burpees", sets: "1", reps: "45s pracy, 15s przerwy" }, { name: "Sprint w miejscu", sets: "1", reps: "45s pracy, 15s przerwy" }] }, { day: 2, name: "Aktywny wypoczynek", exercises: [ { name: "Długi spacer", sets: "1", reps: "60 min" }] }, { day: 3, name: "Cardio (średnia intensywność)", exercises: [ { name: "Bieganie", sets: "1", reps: "30-45 min" }, { name: "lub Rower", sets: "1", reps: "45-60 min" }] }, { day: 4, name: "Trening całego ciała", exercises: [ { name: "Przysiady", sets: "3", reps: "20" }, { name: "Pompki", sets: "3", reps: "max" }, { name: "Wiosłowanie (np. z gumą)", sets: "3", reps: "15" }, { name: "Plank", sets: "3", reps: "1 min" }] }, { day: 5, name: "HIIT Cardio", exercises: [ { name: "Skakanka", sets: "1", reps: "45s pracy, 15s przerwy" }, { name: "Mountain climbers", sets: "1", reps: "45s pracy, 15s przerwy" }, { name: "Przysiady z wyskokiem", sets: "1", reps: "45s pracy, 15s przerwy" }, { name: "Boksowanie w miejscu", sets: "1", reps: "45s pracy, 15s przerwy" }] }, { day: 6, name: "Długie cardio (niska intensywność)", exercises: [ { name: "Wycieczka rowerowa lub marszobieg", sets: "1", reps: "90 min" }] }, { day: 0, name: "Odpoczynek", exercises: [] } ]
+        };
+        const regularityLevels = [ { streak: 0, name: "Zagubiony Szczeniak", icon: '🐾' }, { streak: 1, name: "Szczeniak Mops", icon: '🐶' }, { streak: 3, name: "Młody Biegacz", icon: '🐕' }, { streak: 7, name: "Kanapowy Atleta", icon: '🛋️' }, { streak: 14, name: "Podwórkowy Siłacz", icon: '🧱' }, { streak: 21, name: "Strażnik Chrupków", icon: '🍖' }, { streak: 30, name: "Paker z Parku", icon: '🌳' }, { streak: 45, name: "Mopsinator", icon: '🤖' }, { streak: 60, name: "Lord Ciężarów", icon: '👑' }, { streak: 75, name: "Arcymops Imperator", icon: '🏆' }, { streak: 90, name: "Legenda Siłowni", icon: '🔥' } ];
+        const getRegularityLevel = (streak) => { return [...regularityLevels].reverse().find(level => streak >= level.streak) || regularityLevels[0]; };
+        const getTodayDateString = () => new Date().toISOString().split('T')[0];
+        const dateDiffInDays = (a, b) => { const _MS_PER_DAY = 1000 * 60 * 60 * 24; const utc1 = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate()); const utc2 = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()); return Math.floor((utc2 - utc1) / _MS_PER_DAY); };
+
+        // --- Pug Character Components ---
+        const PugCharacter = ({ animationState = 'default' }) => {
+            const animationClass = animationState === 'celebrating' ? 'animate-pug-celebrate' : 'animate-pug-sway';
+            return (
+                <div className="relative w-full h-48 flex justify-center items-center">
+                    <svg viewBox="0 0 200 200" className={`w-48 h-48 ${animationClass}`} style={{ transformOrigin: 'center 70%'}}>
+                        <defs>
+                            <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+                                <feDropShadow dx="3" dy="3" stdDeviation="2" floodColor="#4F200A" floodOpacity="0.5" />
+                            </filter>
+                        </defs>
+                        <g filter="url(#shadow)">
+                            {/* Tail */}
+                            <path fill="#D6C2A8" stroke="#4F200A" strokeWidth="3" d="M155,120 C165,110 170,125 160,135" className={animationState === 'celebrating' ? 'animate-tail-wag' : ''}/>
+                            {/* Body */}
+                            <path fill="#F0D5A8" stroke="#4F200A" strokeWidth="4" d="M158.1,138.4c0,16.5-13.1,29.8-29.3,29.8H71.2c-16.2,0-29.3-13.3-29.3-29.8V99.5c0-16.5,13.1-29.8,29.3-29.8h57.6c16.2,0,29.3,13.3,29.3,29.8V138.4z"/>
+                            {/* Head */}
+                            <path fill="#F0D5A8" stroke="#4F200A" strokeWidth="4" d="M153.8,94.9c0,23.3-18.4,42.2-41.1,42.2H87.3c-22.7,0-41.1-18.9-41.1-42.2V63.8c0-23.3,18.4-42.2,41.1-42.2h25.3c22.7,0,41.1,18.9,41.1,42.2V94.9z"/>
+                            {/* Ears */}
+                            <path fill="#8C7A6B" stroke="#4F200A" strokeWidth="4" d="M57.9,64.8C57.9,64.8,40.4,74,40.4,74s-4.9-29.8,12.6-32.2S57.9,64.8,57.9,64.8z"/>
+                            <path fill="#8C7A6B" stroke="#4F200A" strokeWidth="4" d="M142.1,64.8c0,0,17.5,9.2,17.5,9.2s4.9-29.8-12.6-32.2S142.1,64.8,142.1,64.8z"/>
+                            {/* Muzzle */}
+                            <path fill="#8C7A6B" stroke="#4F200A" strokeWidth="4" d="M 70 115 A 30 12 0 1 1 130 115 A 30 12 0 1 1 70 115 Z"/>
+                            <path fill="#A8998B" d="M 85 115 A 15 6 0 1 1 115 115 A 15 6 0 1 1 85 115 Z"/>
+                            <path fill="#F4A2A2" d="M101.5,126.3c0,0-1.5,2.5-1.5,2.5s-1.5-2.5-1.5-2.5s0.6-0.8,1.5-0.8S101.5,126.3,101.5,126.3z"/>
+                            <path d="M94,124 C98,121,102,121,106,124" stroke="#4F200A" strokeWidth="2" fill="none" strokeLinecap="round" />
+                            <path fill="#4F200A" d="M100,108 C106,108 110,113 100,119 C90,113 94,108 100,108z" />
+                             {/* Whisker dots */}
+                            <circle fill="#4F200A" cx="88" cy="118" r="0.8" />
+                            <circle fill="#4F200A" cx="85" cy="122" r="0.8" />
+                            <circle fill="#4F200A" cx="112" cy="118" r="0.8" />
+                            <circle fill="#4F200A" cx="115" cy="122" r="0.8" />
+                            {/* Eyes */}
+                            <g className="animate-pug-blink">
+                                <circle fill="#FFFFFF" stroke="#4F200A" strokeWidth="3" cx="79.9" cy="80.3" r="12.3"/>
+                                <circle fill="#4F200A" cx="82.9" cy="80.3" r="6.2"/>
+                                <circle fill="white" cx="80.5" cy="77.3" r="1.5" opacity="0.8"/>
+                            </g>
+                            <g className="animate-pug-blink">
+                                <circle fill="#FFFFFF" stroke="#4F200A" strokeWidth="3" cx="120.1" cy="80.3" r="12.3"/>
+                                <circle fill="#4F200A" cx="117.1" cy="80.3" r="6.2"/>
+                                <circle fill="white" cx="118.5" cy="77.3" r="1.5" opacity="0.8"/>
+                            </g>
+                            <path fill="none" stroke="#4F200A" strokeWidth="3" strokeLinecap="round" d="M70.6,61.1c0,0,5.6-4.9,11.1-2.5"/>
+                            <path fill="none" stroke="#4F200A" strokeWidth="3" strokeLinecap="round" d="M129.4,61.1c0,0-5.6-4.9,-11.1-2.5"/>
+                        </g>
+                    </svg>
+                </div>
+            );
+        }
+
+        const AnimatedPug = () => {
+            const pugBody = (
+                <g>
+                    <path fill="#F0D5A8" stroke="#4F200A" strokeWidth="4" d="M158.1,138.4c0,16.5-13.1,29.8-29.3,29.8H71.2c-16.2,0-29.3-13.3-29.3-29.8V99.5c0-16.5,13.1-29.8,29.3-29.8h57.6c16.2,0,29.3,13.3,29.3,29.8V138.4z"/>
+                    <path fill="#F0D5A8" stroke="#4F200A" strokeWidth="4" d="M153.8,94.9c0,23.3-18.4,42.2-41.1,42.2H87.3c-22.7,0-41.1-18.9-41.1-42.2V63.8c0-23.3,18.4-42.2,41.1-42.2h25.3c22.7,0,41.1,18.9,41.1,42.2V94.9z"/>
+                    <path fill="#8C7A6B" stroke="#4F200A" strokeWidth="4" d="M57.9,64.8C57.9,64.8,40.4,74,40.4,74s-4.9-29.8,12.6-32.2S57.9,64.8,57.9,64.8z"/>
+                    <path fill="#8C7A6B" stroke="#4F200A" strokeWidth="4" d="M142.1,64.8c0,0,17.5,9.2,17.5,9.2s4.9-29.8-12.6-32.2S142.1,64.8,142.1,64.8z"/>
+                    <path fill="#8C7A6B" stroke="#4F200A" strokeWidth="4" d="M 70 115 A 30 12 0 1 1 130 115 A 30 12 0 1 1 70 115 Z"/>
+                    <path fill="#F4A2A2" d="M101.5,126.3c0,0-1.5,2.5-1.5,2.5s-1.5-2.5-1.5-2.5s0.6-0.8,1.5-0.8S101.5,126.3,101.5,126.3z"/>
+                    <path d="M94,124 C98,121,102,121,106,124" stroke="#4F200A" strokeWidth="2" fill="none" strokeLinecap="round" />
+                    <path fill="#4F200A" d="M100,108 C106,108 110,113 100,119 C90,113 94,108 100,108z" />
+                    <g className="animate-pug-blink">
+                        <circle fill="#FFFFFF" stroke="#4F200A" strokeWidth="3" cx="79.9" cy="80.3" r="12.3"/>
+                        <circle fill="#4F200A" cx="82.9" cy="80.3" r="6.2"/>
+                    </g>
+                    <g className="animate-pug-blink">
+                        <circle fill="#FFFFFF" stroke="#4F200A" strokeWidth="3" cx="120.1" cy="80.3" r="12.3"/>
+                        <circle fill="#4F200A" cx="117.1" cy="80.3" r="6.2"/>
+                    </g>
+                    <path fill="none" stroke="#4F200A" strokeWidth="3" strokeLinecap="round" d="M70.6,61.1c0,0,5.6-4.9,11.1-2.5"/>
+                    <path fill="none" stroke="#4F200A" strokeWidth="3" strokeLinecap="round" d="M129.4,61.1c0,0-5.6-4.9,-11.1-2.5"/>
+                </g>
+            );
+
+            return (
+                <div className="relative w-full h-32 flex justify-center items-center overflow-hidden">
+                    <svg viewBox="0 0 200 200" className="w-40 h-40 workout-pug squat">
+                        <defs>
+                            <filter id="shadow-heavy" x="-20%" y="-20%" width="140%" height="140%">
+                                <feDropShadow dx="3" dy="3" stdDeviation="2" floodColor="#4F200A" floodOpacity="0.5" />
+                            </filter>
+                        </defs>
+                        
+                        {/* Pug */}
+                        <g className="pug-body-group animate-squat" filter="url(#shadow-heavy)">
+                            {pugBody}
+                        </g>
+                    </svg>
+                </div>
+            );
+        };
+
+
+        // --- Other Components ---
+        const Modal = ({ title, content, onClose }) => (
+            <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center p-4 z-50 animate-fade-in">
+                <div className="bg-white p-6 rounded-lg shadow-xl border-4 border-stone-800 max-w-sm w-full">
+                    <h2 className="font-header text-lg text-stone-900 text-center mb-4">{title}</h2>
+                    <div className="font-mono text-stone-700 whitespace-pre-wrap">{content}</div>
+                    <button onClick={onClose} className="custom-button bg-red-500 text-white w-full mt-6">Zamknij</button>
+                </div>
+            </div>
+        );
+
+        const MessageBox = ({ message, streak, level }) => ( <div className="bg-white p-4 rounded-lg shadow-lg border-3 border-stone-800 relative min-h-[90px] w-full max-w-sm mx-auto comic-corners"> <div className="flex items-center justify-center text-center"> <p className="text-stone-800 font-mono text-lg md:text-xl">{message}</p> </div> <div className="absolute -bottom-5 left-1/2 -translate-x-1/2 w-11/12"> <div className="bg-[#8c7a6b] text-white font-mono text-xs px-3 py-1 border-2 border-stone-800 rounded-full flex items-center justify-between shadow-md"> <div className="flex items-center gap-1"> <Flame size={12} className="text-orange-400"/> <span>{streak} dni</span> </div> <div className="flex items-center gap-2"> <span>{level.icon}</span> <span className="truncate">{level.name}</span> </div> </div> </div> <div className="absolute -top-3 left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-8 border-l-transparent border-r-8 border-r-transparent border-b-8 border-b-white" style={{ clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)' }}></div> </div> );
+        const WorkoutDetailView = ({ workout, userData, onBack, onComplete }) => { 
+            const [oneRM, setOneRM] = useState(userData.oneRM?.[workout.mainLift] || 100); 
+            const [checkedState, setCheckedState] = useState(new Array(workout.exercises.length).fill(false)); 
+            const allChecked = useMemo(() => checkedState.every(Boolean), [checkedState]); 
+            
+            const handleCheckboxChange = (position) => { const updatedCheckedState = checkedState.map((item, index) => index === position ? !item : item); setCheckedState(updatedCheckedState); }; 
+            const calculateWeight = (percentage) => { if (!percentage || !oneRM || oneRM <= 0) return ''; const workingWeight = Math.round((oneRM * percentage) / 2.5) * 2.5; return `~${workingWeight} kg`; }; 
+            
+            return ( 
+            <div className="w-full animate-fade-in p-1 md:p-4"> 
+                <button onClick={() => onBack(workout.mainLift, oneRM)} className="custom-button bg-orange-400 text-white mb-4 flex items-center gap-2"><ArrowLeft size={20}/> Wróć</button> 
+                <div className="bg-white p-4 border-4 border-stone-900 comic-corners"> 
+                    <div className="flex justify-between items-center mb-4">
+                        <h2 className="font-header text-lg text-stone-900 text-center flex-grow">{workout.name}</h2> 
+                    </div>
+                    {workout.mainLift && ( <div className="mb-4 font-mono text-stone-800"> <label className="block text-center">Twój max w: <span className="font-bold">{workout.mainLift}</span></label> <input type="number" value={oneRM} onChange={(e) => setOneRM(Number(e.target.value))} className="w-full p-2 border-2 border-stone-400 text-center rounded-lg" /> </div> )} 
+                    <ul className="space-y-3"> {workout.exercises.map((exercise, index) => ( <li key={index} className="flex items-center gap-3 font-mono text-base md:text-lg p-2 rounded-lg hover:bg-amber-100"> 
+                        <div onClick={() => handleCheckboxChange(index)} className="flex-grow flex items-center gap-3 cursor-pointer">
+                            <div>{checkedState[index] ? <CheckSquare className="text-green-500"/> : <Square className="text-stone-400"/>}</div>
+                            <div>
+                                <span className={`${checkedState[index] ? 'line-through text-stone-400' : 'text-stone-800'}`}>{exercise.name}</span> 
+                                <span className="text-sm font-bold text-stone-500 block">({exercise.sets}x{exercise.reps}) {calculateWeight(exercise.p)}</span> 
+                            </div>
+                        </div>
+                    </li> ))} </ul> 
+                    <button onClick={() => onComplete(workout)} disabled={!allChecked} className="custom-button bg-green-500 text-white w-full mt-6">Zakończ Trening</button> 
+                </div> 
+            </div> 
+            ); 
+        };
+        const ProgressView = ({ userData, onBack, onUndoWorkout, onShowProgressSummary }) => { const [currentDate, setCurrentDate] = useState(new Date()); const history = userData.history || []; const lastWorkout = history.length > 0 ? history[history.length - 1] : null; const generateCalendar = () => { const year = currentDate.getFullYear(); const month = currentDate.getMonth(); const daysInMonth = new Date(year, month + 1, 0).getDate(); const firstDayOfMonth = (new Date(year, month, 1).getDay() + 6) % 7; const blanks = Array(firstDayOfMonth).fill(null); const days = Array.from({ length: daysInMonth }, (_, i) => i + 1); return [...blanks, ...days].map((day, index) => { if (!day) return <div key={`blank-${index}`} className="w-10 h-10 border-2 border-stone-300 rounded-md"></div>; const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`; const isWorkoutDay = history.some(h => h.date === dateStr); const isToday = dateStr === getTodayDateString(); return ( <div key={day} className={`w-10 h-10 flex items-center justify-center border-2 rounded-md ${isWorkoutDay ? 'bg-green-400 border-green-700' : 'bg-stone-100 border-stone-300'} ${isToday ? 'ring-2 ring-orange-500' : ''}`}> <span className={`font-mono font-bold ${isWorkoutDay ? 'text-white' : 'text-stone-700'}`}>{day}</span> </div> ); }); }; const changeMonth = (delta) => { setCurrentDate(prev => new Date(prev.getFullYear(), prev.getMonth() + delta, 1)); }; return ( <div className="w-full animate-fade-in p-1 md:p-4"> <button onClick={onBack} className="custom-button bg-orange-400 text-white mb-4 flex items-center gap-2"><ArrowLeft size={20}/> Wróć</button> <div className="bg-white p-4 border-4 border-stone-900 comic-corners text-stone-800"> <h2 className="font-header text-lg text-stone-900 mb-2 text-center">Twoje Postępy</h2> <AnimatedPug /> <button onClick={onShowProgressSummary} className="custom-button bg-yellow-500 text-white w-full my-4 flex items-center justify-center gap-2"><BrainCircuit size={16}/> Analiza Mopsa</button> <div className="flex justify-between items-center my-4"> <button onClick={() => changeMonth(-1)} className="custom-button text-sm">{'<'}</button> <span className="font-mono font-bold text-lg">{currentDate.toLocaleString('pl-PL', { month: 'long', year: 'numeric' })}</span> <button onClick={() => changeMonth(1)} className="custom-button text-sm">{'>'}</button> </div> <div className="grid grid-cols-7 gap-1 justify-items-center"> {['PN', 'WT', 'ŚR', 'CZ', 'PT', 'SO', 'ND'].map(d => <div key={d} className="font-mono font-bold text-xs">{d}</div>)} {generateCalendar()} </div> {lastWorkout && lastWorkout.date === getTodayDateString() && ( <button onClick={() => onUndoWorkout(lastWorkout)} className="custom-button bg-red-500 text-white w-full mt-4 flex items-center justify-center gap-2"> <Undo2 size={16}/> Cofnij dzisiejszy trening </button> )} </div> </div> ); };
+        const GoalSelectionView = ({ onGoalSelect }) => ( <div className="w-full animate-fade-in p-4 text-center"> <PugCharacter /> <h2 className="font-header text-xl text-stone-900 mb-4">Wybierz swój główny cel!</h2> <p className="font-mono text-stone-800 mb-6">Mopsio dopasuje do niego plan treningowy.</p> <div className="space-y-4"> <button onClick={() => onGoalSelect('mass')} className="custom-button bg-red-500 text-white w-full">Budowa Masy</button> <button onClick={() => onGoalSelect('reduction')} className="custom-button bg-blue-500 text-white w-full">Redukcja Tłuszczu</button> <button onClick={() => onGoalSelect('maintain')} className="custom-button bg-amber-500 text-white w-full">Utrzymanie Wagi</button> <button onClick={() => onGoalSelect('strength')} className="custom-button bg-purple-600 text-white w-full">Wzrost Siły</button> <button onClick={() => onGoalSelect('marathon')} className="custom-button bg-yellow-500 text-white w-full">Maraton</button> <button onClick={() => onGoalSelect('weightLoss')} className="custom-button bg-teal-500 text-white w-full">Utrata Wagi</button> </div> </div> );
+
+        function App() {
+            // --- State Management with localStorage ---
+            const [userData, setUserData] = useState(() => {
+                try {
+                    const savedData = localStorage.getItem('mopsGymUserData');
+                    if (savedData) {
+                        const parsedData = JSON.parse(savedData);
+                        const today = new Date();
+                        const lastWorkoutDate = parsedData.lastWorkoutDate ? new Date(parsedData.lastWorkoutDate) : null;
+                        if (lastWorkoutDate && dateDiffInDays(lastWorkoutDate, today) > 1) {
+                            const penalty = dateDiffInDays(lastWorkoutDate, today) - 1;
+                            parsedData.streak = Math.max(0, (parsedData.streak || 0) - penalty);
+                        }
+                        return parsedData;
+                    }
+                } catch (error) { console.error("Błąd odczytu danych z localStorage", error); }
+                return null;
+            });
+
+            const [message, setMessage] = useState("Wybierz cel, a Mops przygotuje dla Ciebie plan!");
+            const [activePlan, setActivePlan] = useState(userData?.goal || 'mass');
+            const [selectedWorkout, setSelectedWorkout] = useState(null);
+            const [currentView, setCurrentView] = useState(() => userData ? 'main' : 'goalSelection');
+            const [modal, setModal] = useState({ isOpen: false, title: '', content: '' });
+            const [pugAnimationState, setPugAnimationState] = useState('default');
+            
+            useEffect(() => {
+                try {
+                    if (userData) {
+                        localStorage.setItem('mopsGymUserData', JSON.stringify(userData));
+                        setActivePlan(userData.goal);
+                    }
+                } catch (error) { console.error("Błąd zapisu danych do localStorage", error); }
+            }, [userData]);
+            
+            useEffect(() => {
+                if(userData) {
+                   const dayOfWeek = new Date().getDay();
+                   const workoutToday = trainingPlans[userData.goal]?.find(w => w.day === dayOfWeek);
+                   setMessage(workoutToday && workoutToday.exercises.length > 0 ? `Dziś ${workoutToday.name}! Do dzieła!` : "Dziś dzień wolny! Czas na chrupki!");
+                }
+            }, [userData?.goal]);
+
+            const isWorkoutDoneToday = useMemo(() => {
+                if (!userData) return false;
+                return userData.history && userData.history.some(h => h.date === getTodayDateString());
+            }, [userData]);
+
+            const handleGoalSelection = (goal) => {
+                const newUserData = { goal, history: [], xp: 0, workoutCounts: {}, oneRM: {}, streak: 0, lastWorkoutDate: null };
+                setUserData(newUserData);
+                setCurrentView('main');
+            };
+            
+            const handleWorkoutSelect = (workout) => {
+                setSelectedWorkout(workout);
+                setCurrentView('workout');
+            };
+
+            const handleBackFromWorkout = (mainLift, oneRM) => {
+                if (mainLift && oneRM) {
+                    setUserData(prev => ({ ...prev, oneRM: { ...prev.oneRM, [mainLift]: oneRM } }));
+                }
+                setCurrentView('main');
+            };
+
+            const handleCompleteWorkout = (workout) => {
+                if (isWorkoutDoneToday || !userData) return;
+                
+                setCurrentView('main');
+                setMessage(getRandomItem(messages.congrats));
+                setPugAnimationState('celebrating');
+                setTimeout(() => setPugAnimationState('default'), 4000);
+
+                const today = new Date();
+                const todayStr = getTodayDateString();
+                
+                setUserData(prev => {
+                    const lastWorkoutDate = prev.lastWorkoutDate ? new Date(prev.lastWorkoutDate) : null;
+                    let newStreak = prev.streak || 0;
+                    if (lastWorkoutDate) {
+                        const daysDiff = dateDiffInDays(lastWorkoutDate, today);
+                        if (daysDiff === 1) newStreak += 1;
+                        else if (daysDiff > 1) newStreak = 1;
+                    } else {
+                        newStreak = 1;
+                    }
+                    const newHistoryEntry = { date: todayStr, type: workout.name };
+                    const newHistory = [...(prev.history || []), newHistoryEntry];
+                    const newWorkoutCounts = { ...(prev.workoutCounts || {}) };
+                    newWorkoutCounts[workout.name] = (newWorkoutCounts[workout.name] || 0) + 1;
+                    
+                    return { ...prev, history: newHistory, xp: (prev.xp || 0) + 1, workoutCounts: newWorkoutCounts, streak: newStreak, lastWorkoutDate: todayStr };
+                });
+            };
+            
+            const handleUndoWorkout = (workoutToUndo) => {
+                if (!userData || !workoutToUndo) return;
+                setMessage(getRandomItem(messages.motivation));
+                setCurrentView('main');
+                setUserData(prev => {
+                    const newHistory = prev.history.slice(0, -1);
+                    const newWorkoutCounts = { ...prev.workoutCounts };
+                    if (newWorkoutCounts[workoutToUndo.type] > 0) {
+                        newWorkoutCounts[workoutToUndo.type] -= 1;
+                    }
+                    const newStreak = Math.max(0, (prev.streak || 0) - 1);
+                    const newLastWorkoutDate = newHistory.length > 0 ? newHistory[newHistory.length - 1].date : null;
+                    return { ...prev, history: newHistory, xp: Math.max(0, (prev.xp || 0) - 1), workoutCounts: newWorkoutCounts, streak: newStreak, lastWorkoutDate: newLastWorkoutDate };
+                });
+            };
+
+            const handleShowProgressSummary = () => {
+                setModal({ isOpen: true, title: 'Analiza Postępów', content: getRandomItem(messages.progress) });
+            };
+
+            const renderMainContent = () => {
+                const dayOfWeek = new Date().getDay();
+                const currentStreak = userData?.streak || 0;
+                const currentLevel = getRegularityLevel(currentStreak);
+
+                return (
+                    <>
+                        <PugCharacter animationState={pugAnimationState} />
+                        <MessageBox message={message} streak={currentStreak} level={currentLevel} />
+                        <div className="mt-8 animate-fade-in text-center">
+                            <div className="flex justify-center flex-wrap gap-2 mb-4">
+                                <button onClick={() => setActivePlan('mass')} className={`custom-button text-xs ${activePlan === 'mass' ? 'bg-red-500 text-white' : 'bg-stone-200 text-stone-800'}`}>Masa</button>
+                                <button onClick={() => setActivePlan('reduction')} className={`custom-button text-xs ${activePlan === 'reduction' ? 'bg-blue-500 text-white' : 'bg-stone-200 text-stone-800'}`}>Redukcja</button>
+                                <button onClick={() => setActivePlan('weightLoss')} className={`custom-button text-xs ${activePlan === 'weightLoss' ? 'bg-teal-500 text-white' : 'bg-stone-200 text-stone-800'}`}>Utrata Wagi</button>
+                                <button onClick={() => setActivePlan('maintain')} className={`custom-button text-xs ${activePlan === 'maintain' ? 'bg-amber-500 text-white' : 'bg-stone-200 text-stone-800'}`}>Utrzymaj</button>
+                                <button onClick={() => setActivePlan('strength')} className={`custom-button text-xs ${activePlan === 'strength' ? 'bg-purple-600 text-white' : 'bg-stone-200 text-stone-800'}`}>Siła</button>
+                                <button onClick={() => setActivePlan('marathon')} className={`custom-button text-xs ${activePlan === 'marathon' ? 'bg-yellow-500 text-white' : 'bg-stone-200 text-stone-800'}`}>Maraton</button>
+                                <button onClick={() => setActivePlan('home')} className={`custom-button text-xs ${activePlan === 'home' ? 'bg-green-500 text-white' : 'bg-stone-200 text-stone-800'}`}>W Domu</button>
+                            </div>
+                            {isWorkoutDoneToday ? (
+                                <h2 className="font-bold text-xl mb-4 font-mono text-stone-900">Odpoczywaj!</h2>
+                            ) : (
+                                <div>
+                                    <h3 className="font-mono text-lg text-stone-800 mb-2">Wybierz trening:</h3>
+                                    <div className="space-y-2">
+                                        {trainingPlans[activePlan].filter(w => w.exercises && w.exercises.length > 0).map(workout => (
+                                            <button 
+                                                key={`${activePlan}-${workout.day}`} 
+                                                onClick={() => handleWorkoutSelect(workout)} 
+                                                className={`custom-button w-full ${workout.day === dayOfWeek ? 'bg-orange-400 text-stone-900' : 'bg-stone-200 text-stone-800'}`}
+                                            >{workout.name}</button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+                    </>
+                );
+            };
+            
+            const renderView = () => {
+                switch (currentView) {
+                    case 'goalSelection': return <GoalSelectionView onGoalSelect={handleGoalSelection} />;
+                    case 'workout': return <WorkoutDetailView workout={selectedWorkout} userData={userData} onBack={handleBackFromWorkout} onComplete={handleCompleteWorkout} />;
+                    case 'progress': return <ProgressView userData={userData} onBack={() => setCurrentView('main')} onUndoWorkout={handleUndoWorkout} onShowProgressSummary={handleShowProgressSummary} />;
+                    case 'main': default:
+                        if (!userData) return <GoalSelectionView onGoalSelect={handleGoalSelection} />;
+                        return renderMainContent();
+                }
+            };
+
+            return (
+                <div className="min-h-screen font-sans flex flex-col items-center justify-center p-2 md:p-4 text-stone-800">
+                    {modal.isOpen && <Modal title={modal.title} content={modal.content} onClose={() => setModal({ isOpen: false, title: '', content: '' })} />}
+                    <div className="w-full max-w-md mx-auto bg-[#fdf6e3] rounded-2xl shadow-2xl border-4 border-[#4F200A] p-2 md:p-4 app-container">
+                        <header className="text-center mb-2 md:mb-4 relative h-10">
+                            <h1 className="text-2xl md:text-3xl font-header text-stone-900 drop-shadow-sm">MopsGym</h1>
+                            <div className="absolute top-0 right-0 flex gap-2">
+                               {currentView === 'main' && userData && (
+                                   <button onClick={() => setCurrentView('progress')} className="custom-button bg-blue-500 text-white !p-2"><BarChart2 size={20}/></button>
+                               )}
+                            </div>
+                        </header>
+                        <main>{renderView()}</main>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+    
+</body>
+</html>
